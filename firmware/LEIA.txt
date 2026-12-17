@@ -1,0 +1,1 @@
+O binário completo será criado pelo GitHub Actions. Não substitua por um firmware app-only.

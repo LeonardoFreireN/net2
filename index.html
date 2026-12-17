@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DaUmBlock Mini Installer</title>
+  <meta name="description" content="Instalador do DaUmBlock Mini para M5StickC Basic">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
+  <style>
+    :root { color-scheme: dark; --bg:#090d13; --panel:#111923; --muted:#91a0b3; --line:#263444; --green:#b8f34a; --blue:#6db7ff; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% -15%,#1c3440 0%,#090d13 55%); color:#f3f7fb; font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif; display:flex; align-items:center; justify-content:center; padding:28px 16px }
+    .wrap { width:min(100%,760px) }
+    header { display:flex; align-items:center; gap:13px; margin-bottom:24px }
+    .logo { width:46px;height:46px;border-radius:14px;background:var(--green);color:#10170a;display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 0 35px #b8f34a33 }
+    .brand { font-size:18px;font-weight:800;letter-spacing:.2px }
+    .subbrand { color:var(--muted);font-size:12px }
+    .card { background:linear-gradient(160deg,#141f2b,#0f1720); border:1px solid var(--line); border-radius:22px; padding:clamp(22px,5vw,38px); box-shadow:0 24px 80px #0008 }
+    .eyebrow { color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase }
+    h1 { font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-1.4px;margin:10px 0 12px }
+    .intro { color:#b5c2d0;max-width:580px;margin:0 0 26px }
+    .device { display:flex;align-items:center;gap:15px;padding:15px;background:#0b121a;border:1px solid #263544;border-radius:15px;margin:22px 0 }
+    .device-icon { width:48px;height:48px;border-radius:12px;background:#1c2a38;display:grid;place-items:center;font-size:25px }
+    .device strong { display:block }
+    .device small { color:var(--muted) }
+    .steps { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0 26px }
+    .step { background:#0b121a;border:1px solid #22303e;border-radius:12px;padding:12px }
+    .num { color:var(--green);font-size:11px;font-weight:900;letter-spacing:1px }
+    .step b { display:block;font-size:13px;margin-top:5px }
+    .step span { color:var(--muted);font-size:11px }
+    .install-area { display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;border:1px dashed #405367;border-radius:16px;background:#0b121a }
+    esp-web-install-button { display:block }
+    esp-web-install-button button { border:0;border-radius:12px;padding:15px 25px;background:var(--green);color:#111807;font-weight:900;font-size:15px;cursor:pointer;min-width:230px }
+    esp-web-install-button[install-unsupported] button { opacity:.45;cursor:not-allowed }
+    .hint { color:var(--muted);font-size:12px;text-align:center;max-width:490px }
+    .notice { margin-top:18px;padding:13px 15px;border-radius:12px;background:#2a2114;border:1px solid #5b4725;color:#f4d69c;font-size:12px }
+    .notice strong { color:#ffe3a8 }
+    .footer { text-align:center;color:#708096;font-size:11px;margin-top:18px }
+    @media(max-width:560px){.steps{grid-template-columns:1fr}.step{display:flex;align-items:center;gap:12px}.step b{margin:0}.step span{margin-left:auto;text-align:right}.card{padding:22px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="logo">D</div>
+      <div><div class="brand">DaUmBlock <span style="color:var(--green)">Mini</span></div><div class="subbrand">FIRMWARE INSTALLER · M5STICKC BASIC</div></div>
+    </header>
+    <section class="card">
+      <div class="eyebrow">Instalação pelo navegador</div>
+      <h1>Seu bloqueador de anúncios começa aqui.</h1>
+      <p class="intro">Conecte o M5StickC Basic ao computador por USB e use o instalador para gravar o firmware. Não precisa abrir o Arduino IDE.</p>
+
+      <div class="device">
+        <div class="device-icon">▣</div>
+        <div><strong>M5StickC Basic</strong><small>ESP32 · conexão USB · Chrome ou Edge</small></div>
+      </div>
+
+      <div class="steps">
+        <div class="step"><div class="num">01</div><b>Conecte o USB</b><span>Use cabo com dados</span></div>
+        <div class="step"><div class="num">02</div><b>Escolha a porta</b><span>Autorize o navegador</span></div>
+        <div class="step"><div class="num">03</div><b>Instale</b><span>Aguarde a gravação</span></div>
+      </div>
+
+      <div class="install-area">
+        <esp-web-install-button manifest="manifest.json">
+          <button slot="activate">Conectar e instalar</button>
+          <span slot="unsupported">Use Chrome ou Edge no computador.</span>
+          <span slot="not-allowed">Acesso USB bloqueado pelo navegador.</span>
+        </esp-web-install-button>
+        <div class="hint">Compatível com Chrome/Edge em computador. A página precisa estar hospedada em HTTPS para acessar a porta USB.</div>
+      </div>
+
+      <div class="notice"><strong>Atenção:</strong> o firmware é experimental. A compilação é feita pelo GitHub Actions quando você publicar este projeto no GitHub. Só instale depois que a ação terminar com sucesso e a página do GitHub Pages estiver publicada.</div>
+    </section>
+    <div class="footer">DaUmBlock Mini · Projeto experimental independente · Faça backup antes de gravar firmware.</div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1 @@
+O firmware .bin ainda precisa ser compilado. Quando estiver pronto, salve como daumblock-mini.bin nesta pasta.

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+  "name": "DaUmBlock Mini",
+  "version": "0.1.1",
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "serialType": "uart",
+      "parts": [
+        {
+          "path": "firmware/daumblock-mini-merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
