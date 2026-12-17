@@ -40,7 +40,7 @@ jobs:
             --flash-mode dio --flash-freq 40m --flash-size 4MB \
             0x1000 .pio/build/m5stick-c/bootloader.bin \
             0x8000 .pio/build/m5stick-c/partitions.bin \
-            0xe000 .pio/build/m5stick-c/boot_app0.bin \
+            0xe000 "$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin" \
             0x10000 .pio/build/m5stick-c/firmware.bin
       - name: Prepare Pages site
         run: |
