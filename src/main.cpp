@@ -8,8 +8,11 @@
 // DNS proxy: bloqueia domínios locais e encaminha os demais ao DNS upstream.
 // Configure o roteador para entregar o IP deste aparelho como DNS da LAN.
 
-const char* WIFI_SSID = "COLOQUE_SUA_REDE";
-const char* WIFI_PASS = "COLOQUE_SUA_SENHA";
+String wifiSsid;
+String wifiPass;
+bool configPortal = false;
+const char* AP_SSID = "DaUmBlock-Mini";
+const char* AP_PASS = "12345678";
 const IPAddress DNS_UPSTREAM(1, 1, 1, 1);
 const uint16_t DNS_PORT = 53;
 
@@ -193,6 +196,54 @@ void loadCustom() {
   prefs.end();
 }
 
+String wifiConfigPage(const String& message = "") {
+  String s = F("<!doctype html><html lang='pt-br'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>Configurar DaUmBlock Mini</title><style>body{font:17px Arial;background:#101820;color:#eee;margin:22px}"
+    ".card{background:#1c2b36;padding:18px;border-radius:12px;max-width:440px;margin:auto}"
+    "input,button{box-sizing:border-box;width:100%;padding:13px;margin:9px 0;border:0;border-radius:8px}"
+    "button{background:#f4c542;font-weight:bold}</style><div class='card'><h2>DaUmBlock Mini</h2>"
+    "<p>Conecte o aparelho ao seu Wi-Fi.</p>");
+  if (message.length()) s += "<p>" + message + "</p>";
+  s += F("<form method='POST' action='/savewifi'><label>Nome da rede (SSID)</label>"
+    "<input name='ssid' maxlength='32' required><label>Senha do Wi-Fi</label>"
+    "<input name='pass' type='password' maxlength='63'><button type='submit'>Salvar e conectar</button>"
+    "</form><small>Depois de salvar, o aparelho reinicia e entra na sua rede.</small></div></html>");
+  return s;
+}
+
+void startConfigPortal() {
+  configPortal = true;
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(AP_SSID, AP_PASS);
+  IPAddress ip = WiFi.softAPIP();
+  web.on("/", []() { web.send(200, "text/html; charset=utf-8", wifiConfigPage()); });
+  web.on("/savewifi", HTTP_POST, []() {
+    String ssid = web.arg("ssid"); String pass = web.arg("pass");
+    ssid.trim();
+    if (!ssid.length() || ssid.length() > 32 || pass.length() > 63) {
+      web.send(400, "text/html; charset=utf-8", wifiConfigPage("Dados invalidos. Tente novamente."));
+      return;
+    }
+    prefs.begin("daum-mini", false);
+    prefs.putString("wifi_ssid", ssid);
+    prefs.putString("wifi_pass", pass);
+    prefs.end();
+    web.send(200, "text/html; charset=utf-8",
+      "<meta name='viewport' content='width=device-width'><h2>Dados salvos!</h2><p>Reiniciando...</p>");
+    delay(1200);
+    ESP.restart();
+  });
+  web.onNotFound([]() { web.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/"); web.send(302); });
+  web.begin();
+  M5.Lcd.fillScreen(BLACK); M5.Lcd.setCursor(2, 2); M5.Lcd.setTextSize(1);
+  M5.Lcd.println("CONFIGURAR WI-FI");
+  M5.Lcd.println(AP_SSID); M5.Lcd.println("Senha: 12345678");
+  M5.Lcd.println("Acesse no celular:");
+  M5.Lcd.println(ip);
+  Serial.print("[AP] Portal: "); Serial.println(ip);
+}
+
 void setupWeb() {
   web.on("/", []() { web.send(200, "text/html; charset=utf-8", htmlPage()); });
   web.on("/add", []() {
@@ -267,37 +318,43 @@ void setup() {
   Serial.println("[LCD] inicializacao concluida");
 
   loadCustom();
+  prefs.begin("daum-mini", true);
+  wifiSsid = prefs.getString("wifi_ssid", "");
+  wifiPass = prefs.getString("wifi_pass", "");
+  prefs.end();
+
+  if (!wifiSsid.length()) {
+    Serial.println("[WiFi] sem credenciais; iniciando portal");
+    startConfigPortal();
+    return;
+  }
+
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.println("[WiFi] tentativa iniciada");
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+  Serial.println("[WiFi] tentando conectar");
 
   M5.Lcd.println("Conectando Wi-Fi...");
   uint32_t start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(250);
-    M5.update();
+  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) {
+    delay(250); M5.update();
   }
 
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("[WiFi] conectado: ");
-    Serial.println(WiFi.localIP());
-    dnsUdp.begin(DNS_PORT);
-    setupWeb();
-    drawStatus();
+    Serial.print("[WiFi] conectado: "); Serial.println(WiFi.localIP());
+    dnsUdp.begin(DNS_PORT); setupWeb(); drawStatus();
   } else {
-    Serial.println("[WiFi] falhou ou SSID/senha ainda nao configurados");
-    M5.Lcd.fillScreen(BLACK);
-    M5.Lcd.setCursor(4, 4);
-    M5.Lcd.setTextColor(WHITE, BLACK);
-    M5.Lcd.println("DaUmBlock Mini");
-    M5.Lcd.println("Wi-Fi nao conectou");
-    M5.Lcd.println("Configure SSID/senha");
-    M5.Lcd.println("no firmware.");
+    Serial.println("[WiFi] falhou; abrindo portal de configuracao");
+    startConfigPortal();
   }
 }
 
 void loop() {
   M5.update();
+  if (configPortal) {
+    web.handleClient();
+    delay(2);
+    return;
+  }
   if (WiFi.status() == WL_CONNECTED) {
     handleDns();
     web.handleClient();
