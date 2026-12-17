@@ -237,16 +237,40 @@ void drawStatus() {
 }
 
 void setup() {
-  M5.begin();
-  M5.Lcd.setRotation(1);
-  M5.Lcd.fillScreen(BLACK);
-  M5.Lcd.setTextColor(WHITE, BLACK);
-  M5.Lcd.setTextSize(1);
-  M5.Lcd.println("DaUmBlock Mini");
-  loadCustom();
+  Serial.begin(115200);
+  delay(300);
+  Serial.println("\\n[DaUmBlock Mini] Boot iniciado");
 
+  // Inicializacao explicita e teste basico do LCD antes de iniciar Wi-Fi/DNS.
+  M5.begin(true, true, true, true);
+  delay(150);
+  M5.Lcd.setRotation(1);
+  M5.Lcd.setTextFont(1);
+  M5.Lcd.setTextSize(1);
+  M5.Lcd.setTextColor(WHITE, BLACK);
+
+  Serial.println("[LCD] teste vermelho");
+  M5.Lcd.fillScreen(RED);
+  delay(350);
+  Serial.println("[LCD] teste verde");
+  M5.Lcd.fillScreen(GREEN);
+  delay(350);
+  Serial.println("[LCD] teste azul");
+  M5.Lcd.fillScreen(BLUE);
+  delay(350);
+  Serial.println("[LCD] tela principal");
+  M5.Lcd.fillScreen(BLACK);
+  M5.Lcd.setCursor(4, 4);
+  M5.Lcd.setTextColor(WHITE, BLACK);
+  M5.Lcd.println("DaUmBlock Mini");
+  M5.Lcd.println("Inicializando...");
+  Serial.println("[LCD] inicializacao concluida");
+
+  loadCustom();
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  Serial.println("[WiFi] tentativa iniciada");
+
   M5.Lcd.println("Conectando Wi-Fi...");
   uint32_t start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
@@ -255,12 +279,20 @@ void setup() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("[WiFi] conectado: ");
+    Serial.println(WiFi.localIP());
     dnsUdp.begin(DNS_PORT);
     setupWeb();
     drawStatus();
   } else {
-    M5.Lcd.println("Falha no Wi-Fi.");
-    M5.Lcd.println("Verifique SSID/senha");
+    Serial.println("[WiFi] falhou ou SSID/senha ainda nao configurados");
+    M5.Lcd.fillScreen(BLACK);
+    M5.Lcd.setCursor(4, 4);
+    M5.Lcd.setTextColor(WHITE, BLACK);
+    M5.Lcd.println("DaUmBlock Mini");
+    M5.Lcd.println("Wi-Fi nao conectou");
+    M5.Lcd.println("Configure SSID/senha");
+    M5.Lcd.println("no firmware.");
   }
 }
 
