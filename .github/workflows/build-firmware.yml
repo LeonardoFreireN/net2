@@ -1,0 +1,64 @@
+name: Build and publish DaUmBlock Mini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "platformio.ini"
+      - "index.html"
+      - "manifest.json"
+      - ".github/workflows/build-firmware.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+      - name: Compile firmware
+        run: pio run -e m5stick-c
+      - name: Merge ESP32 flash image
+        run: |
+          python -m pip install --upgrade esptool
+          esptool --chip esp32 merge-bin \
+            -o .pio/build/m5stick-c/daumblock-mini-merged.bin \
+            --flash-mode dio --flash-freq 40m --flash-size 4MB \
+            0x1000 .pio/build/m5stick-c/bootloader.bin \
+            0x8000 .pio/build/m5stick-c/partitions.bin \
+            0xe000 .pio/build/m5stick-c/boot_app0.bin \
+            0x10000 .pio/build/m5stick-c/firmware.bin
+      - name: Prepare Pages site
+        run: |
+          mkdir -p site/firmware
+          cp index.html manifest.json site/
+          cp .pio/build/m5stick-c/daumblock-mini-merged.bin site/firmware/
+          cp README.md site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
